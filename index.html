@@ -456,6 +456,10 @@
     style="padding:10px 20px;border:none;border-bottom:3px solid transparent;background:transparent;color:#8097b8;font-size:13px;font-weight:500;cursor:pointer;">
     📊 Painel Gerencial
   </button>
+  <button id="tab-equipes" onclick="setTab('equipes')"
+    style="padding:10px 20px;border:none;border-bottom:3px solid transparent;background:transparent;color:#8097b8;font-size:13px;font-weight:500;cursor:pointer;">
+    👷 Equipes
+  </button>
 </div>
 
 <div id="main">
@@ -834,6 +838,24 @@ padding:8px 12px;margin-bottom:14px;font-size:11.5px;color:#14487e;line-height:1
   </div>
 </div>
 
+<!-- ══ EQUIPES: cadastro de supervisor. Era um toast de aviso; virou aba, igual no painel,
+     pra ficar fora do caminho e poder cadastrar aqui tambem. ══ -->
+<div id="equipes-section" style="display:none;max-width:1240px;margin:0 auto;padding:24px;">
+  <div style="background:var(--white);border-radius:14px;padding:20px 22px;box-shadow:0 1px 3px rgba(0,0,0,.08);max-width:920px;">
+    <div style="font-size:16px;font-weight:700;color:#0d1b2a;">👷 Equipes sem supervisor</div>
+    <div style="font-size:12px;color:#7a8aaa;margin:6px 0 2px;line-height:1.5;">
+      Enquanto a equipe não tem supervisor ela fica de fora dos filtros e da aba Equipes do painel gerencial.
+      O cadastro vai pro Supabase e vale pra capa de rota, pro painel e pro aviso do WhatsApp — não precisa de versão nova do sistema.
+    </div>
+    <div id="eqsup-pendentes"></div>
+    <div id="eqsup-erro" style="font-size:12px;color:#c0392b;min-height:16px;margin-top:10px;"></div>
+    <div style="margin-top:4px;">
+      <button id="eqsup-salvar" onclick="eqsupSalvar()" style="background:var(--navy);color:#fff;border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;">Salvar</button>
+    </div>
+    <div id="eqsup-cadastradas"></div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -980,34 +1002,81 @@ const SUPERVISOR_MAP = {
   'MLP-MM-16B': 'Helenilton Silva',
 };
 
-// ══ CADASTRO DE SUPERVISOR DE EQUIPE (vem do painel) ══
-// A equipe nova que o painel cadastra tem que valer aqui tambem, senao a capa de rota
-// deixa de fora uma equipe que o painel ja conhece. O cadastro e feito NO PAINEL
-// (faixa "equipes sem supervisor" no topo); aqui a capa so LE.
+// ══ CADASTRO DE SUPERVISOR DE EQUIPE ══
+// Equipe nova chega do eOrder sem estar no SUPERVISOR_MAP nem cair numa regra de prefixo:
+// getSupervisor devolvia '' e ela sumia calada dos filtros de supervisor e da aba Equipes.
+// Agora o que a capa nao conhece aparece na aba Equipes, com contador no nome, e pode ser
+// cadastrado aqui mesmo -- o mesmo cadastro que o painel usa.
 // Atencao: a capa e o painel usam projetos Supabase DIFERENTES, por isso o endereco e a
 // chave abaixo sao os DO PAINEL, e nao os SB_URL/SB_KEY desta pagina. E a mesma chave
-// publica (anon) que o painel ja carrega, usada aqui so pra leitura.
+// publica (anon) que o painel ja carrega. Assim o cadastro existe num lugar so, e vale pra
+// capa, pro painel e pro aviso do WhatsApp ao mesmo tempo.
 const EQSUP_SB_URL = 'https://xnkvpxireoosrnrfwcws.supabase.co';
 const EQSUP_SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhua3ZweGlyZW9vc3JucmZ3Y3dzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxMDA3NzIsImV4cCI6MjA5ODY3Njc3Mn0.BaCa1dUZAEHhwcqx9Es-U1oXrICk08J14e4mUkieH9g';
-const EQSUP = { desconhecidas: new Set(), avisou: false, timer: null };
+// Tem que bater com o COMERCIAL_BASES do painel: e a regiao que a meta por moto usa.
+const EQSUP_BASES = [
+  { chave: 'Campos Sales', longo: 'Campo Sales' },
+  { chave: 'Juazeiro', longo: 'Juazeiro do Norte' },
+  { chave: 'Milagres', longo: 'Milagres' },
+];
+const EQSUP = {
+  extra: {},                 // { 'CPS-MM-12B': 'Cirllek Nepomuceno' } -- o que veio do cadastro
+  bases: {},                 // { 'Supervisor novo': 'Campos Sales' }
+  ignoradas: new Set(),      // codigos marcados "nao se aplica"
+  desconhecidas: new Set(),  // codigos que apareceram nos dados e ninguem conhece
+  carregado: false,
+  timer: null,
+};
 
-// Codigo que nao esta no mapa nem cai numa regra de prefixo: a equipe fica fora dos
-// filtros de supervisor e da aba Equipes. Avisa em vez de sumir calada.
+function eqsupEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Codigo que nao esta no mapa nem cai numa regra de prefixo.
 function eqsupMarcarDesconhecida(cod) {
   if (!cod || EQSUP.desconhecidas.has(cod)) return;
   EQSUP.desconhecidas.add(cod);
   clearTimeout(EQSUP.timer);
-  EQSUP.timer = setTimeout(eqsupAvisar, 1200);
+  EQSUP.timer = setTimeout(eqsupAtualizarAba, 400);
 }
 
-function eqsupAvisar() {
-  if (EQSUP.avisou) return;
-  const p = Array.from(EQSUP.desconhecidas).sort();
-  if (!p.length) return;
-  EQSUP.avisou = true;
-  showToast('⚠️ ' + p.length + (p.length > 1 ? ' equipes sem supervisor: ' : ' equipe sem supervisor: ') +
-    p.slice(0, 4).join(', ') + (p.length > 4 ? ' e mais ' + (p.length - 4) : '') +
-    ' — cadastra no painel, na faixa do topo', 7000);
+function eqsupTipo(cod) {
+  const m = /-([A-Z]{2,3})-/.exec(String(cod || ''));
+  return m ? m[1] : '';
+}
+
+function eqsupPendentes() {
+  return Array.from(EQSUP.desconhecidas)
+    .filter(c => !SUPERVISOR_MAP[c] && !EQSUP.ignoradas.has(c)).sort();
+}
+
+// So MM e LB contam: sao os tipos da estrutura de supervisor.
+function eqsupPendentesEstrutura() {
+  return eqsupPendentes().filter(c => ['MM', 'LB'].includes(eqsupTipo(c)));
+}
+
+function eqsupPendentesOutros() {
+  return eqsupPendentes().filter(c => !['MM', 'LB'].includes(eqsupTipo(c)));
+}
+
+function eqsupSupervisoresConhecidos() {
+  return Array.from(new Set(Object.values(SUPERVISOR_MAP))).filter(Boolean).sort();
+}
+
+function eqsupAplicar(lista) {
+  EQSUP.extra = {}; EQSUP.bases = {}; EQSUP.ignoradas = new Set();
+  (Array.isArray(lista) ? lista : []).forEach(e => {
+    if (!e || !e.codigo) return;
+    if (e.ignorar) { EQSUP.ignoradas.add(e.codigo); return; }
+    if (!e.supervisor) return;
+    EQSUP.extra[e.codigo] = e.supervisor;
+    SUPERVISOR_MAP[e.codigo] = e.supervisor;
+    EQSUP.desconhecidas.delete(e.codigo);
+    if (e.base) EQSUP.bases[e.supervisor] = e.base;
+    // O cadastro do painel e do Sul, entao supervisor novo entra na lista do Sul.
+    const reg = SUPERVISORES_POR_REGIAO['Sul'];
+    if (reg && reg.indexOf(e.supervisor) === -1) reg.push(e.supervisor);
+  });
 }
 
 async function eqsupCarregar() {
@@ -1018,19 +1087,167 @@ async function eqsupCarregar() {
       { headers: { apikey: EQSUP_SB_KEY, Authorization: 'Bearer ' + EQSUP_SB_KEY }, signal: ctrl.signal });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const rows = await res.json();
-    const lista = (rows[0] && rows[0].dados) || [];
-    (Array.isArray(lista) ? lista : []).forEach(e => {
-      if (!e || !e.codigo || !e.supervisor) return;
-      SUPERVISOR_MAP[e.codigo] = e.supervisor;
-      EQSUP.desconhecidas.delete(e.codigo);
-      // O cadastro do painel e do Sul, entao supervisor novo entra na lista do Sul.
-      const reg = SUPERVISORES_POR_REGIAO['Sul'];
-      if (reg && reg.indexOf(e.supervisor) === -1) reg.push(e.supervisor);
-    });
+    eqsupAplicar((rows[0] && rows[0].dados) || []);
+    EQSUP.carregado = true;
   } catch (e) {
-    // Sem cadastro a capa segue com o mapa do codigo -- e o aviso acima aparece se faltar alguem.
+    EQSUP.carregado = false;   // sem cadastro a capa segue com o mapa do codigo
   } finally {
     clearTimeout(corta);
+  }
+}
+
+function eqsupAtualizarAba() {
+  const btn = document.getElementById('tab-equipes');
+  if (btn) {
+    const n = eqsupPendentesEstrutura().length;
+    btn.textContent = '👷 Equipes' + (n ? ' (' + n + ')' : '');
+  }
+  const sec = document.getElementById('equipes-section');
+  if (sec && sec.style.display !== 'none') eqsupRenderAba();
+}
+
+function eqsupLinha(cod) {
+  const opc = eqsupSupervisoresConhecidos().map(s => '<option value="' + eqsupEsc(s) + '">' + eqsupEsc(s) + '</option>').join('');
+  const bases = EQSUP_BASES.map(b => '<option value="' + eqsupEsc(b.chave) + '">' + eqsupEsc(b.longo) + '</option>').join('');
+  return '<tr>' +
+    '<td style="padding:7px 8px;font-family:monospace;font-weight:700;white-space:nowrap;vertical-align:top;">' + eqsupEsc(cod) + '</td>' +
+    '<td style="padding:7px 8px;vertical-align:top;color:#7a8aaa;">' + eqsupEsc(eqsupTipo(cod) || '—') + '</td>' +
+    '<td style="padding:7px 8px;">' +
+      '<select id="eqsup-sel-' + eqsupEsc(cod) + '" data-cod="' + eqsupEsc(cod) + '" onchange="eqsupTrocouSup(this, this.dataset.cod)" style="font-size:12.5px;padding:6px 8px;border:1px solid var(--gray-200);border-radius:8px;min-width:190px;">' +
+        '<option value="">— escolher —</option>' + opc + '<option value="__novo__">— supervisor novo —</option>' +
+      '</select>' +
+      '<div id="eqsup-novo-' + eqsupEsc(cod) + '" style="display:none;margin-top:6px;">' +
+        '<input id="eqsup-nome-' + eqsupEsc(cod) + '" type="text" placeholder="Nome do supervisor" style="font-size:12.5px;padding:6px 8px;border:1px solid var(--gray-200);border-radius:8px;width:190px;">' +
+        '<select id="eqsup-base-' + eqsupEsc(cod) + '" style="font-size:12.5px;padding:6px 8px;border:1px solid var(--gray-200);border-radius:8px;margin-left:6px;">' + bases + '</select>' +
+        '<div style="font-size:11px;color:#98a4b8;margin-top:4px;">A regiao so e pedida pra supervisor novo, e e a que a meta por moto do painel usa.</div>' +
+      '</div>' +
+    '</td>' +
+    '<td style="padding:7px 8px;vertical-align:top;">' +
+      '<button onclick="eqsupIgnorar(this.dataset.cod)" data-cod="' + eqsupEsc(cod) + '" title="Some da lista pra sempre, aqui, no painel e no aviso do WhatsApp" ' +
+      'style="background:transparent;border:1px solid var(--gray-200);color:#7a8aaa;border-radius:7px;padding:4px 10px;font-size:11px;cursor:pointer;white-space:nowrap;">nao se aplica</button>' +
+    '</td></tr>';
+}
+
+function eqsupTabela(codigos, titulo, aviso) {
+  if (!codigos.length) return '';
+  return '<div style="font-size:11px;color:#7a8aaa;text-transform:uppercase;letter-spacing:.6px;font-weight:700;margin:18px 0 2px;">' + titulo + '</div>' +
+    (aviso ? '<div style="font-size:11.5px;color:#98a4b8;margin-bottom:6px;">' + aviso + '</div>' : '') +
+    '<table style="border-collapse:collapse;width:100%;"><thead><tr>' +
+    ['Equipe', 'Tipo', 'Supervisor', ''].map(h => '<th style="text-align:left;padding:6px 8px;font-size:11px;color:#7a8aaa;text-transform:uppercase;letter-spacing:.6px;">' + h + '</th>').join('') +
+    '</tr></thead><tbody>' + codigos.map(eqsupLinha).join('') + '</tbody></table>';
+}
+
+function eqsupRenderAba() {
+  const alvo = document.getElementById('eqsup-pendentes');
+  if (!alvo) return;
+  const estrutura = eqsupPendentesEstrutura();
+  const outros = eqsupPendentesOutros();
+  alvo.innerHTML = (estrutura.length || outros.length)
+    ? eqsupTabela(estrutura, 'Da estrutura (MM e LB) · ' + estrutura.length,
+        'Estas entram nos filtros de supervisor e na aba Equipes. Sao elas que o contador conta.') +
+      eqsupTabela(outros, 'Outros tipos · ' + outros.length,
+        'Tipos de fora da estrutura de moto e carro. Nao contam no numero da aba; se nao forem do comercial, marque "nao se aplica".')
+    : '<div style="color:#1a7a40;font-weight:600;padding:8px 0;">Nenhuma equipe pendente. 👍</div>';
+
+  const jaTem = Object.keys(EQSUP.extra).sort();
+  const ign = Array.from(EQSUP.ignoradas).sort();
+  let h = '';
+  if (jaTem.length) {
+    h += '<div style="font-size:11px;color:#7a8aaa;text-transform:uppercase;letter-spacing:.6px;font-weight:700;margin:22px 0 6px;">Cadastradas (' + jaTem.length + ')</div>' +
+      jaTem.map(c => '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #f0f2f6;">' +
+        '<span style="font-family:monospace;font-weight:700;min-width:120px;">' + eqsupEsc(c) + '</span>' +
+        '<span style="flex:1;">' + eqsupEsc(EQSUP.extra[c]) + (EQSUP.bases[EQSUP.extra[c]] ? ' <span style="color:#98a4b8;">(' + eqsupEsc(EQSUP.bases[EQSUP.extra[c]]) + ')</span>' : '') + '</span>' +
+        '<button onclick="eqsupRemover(this.dataset.cod)" data-cod="' + eqsupEsc(c) + '" style="background:transparent;border:1px solid var(--gray-200);color:#c0392b;border-radius:7px;padding:3px 10px;font-size:11px;cursor:pointer;">Remover</button>' +
+      '</div>').join('');
+  }
+  if (ign.length) {
+    h += '<div style="font-size:11px;color:#7a8aaa;text-transform:uppercase;letter-spacing:.6px;font-weight:700;margin:22px 0 6px;">Marcadas "nao se aplica" (' + ign.length + ')</div>' +
+      ign.map(c => '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #f0f2f6;color:#98a4b8;">' +
+        '<span style="font-family:monospace;font-weight:700;min-width:120px;">' + eqsupEsc(c) + '</span>' +
+        '<span style="flex:1;">fora da estrutura de supervisor</span>' +
+        '<button onclick="eqsupRemover(this.dataset.cod)" data-cod="' + eqsupEsc(c) + '" style="background:transparent;border:1px solid var(--gray-200);color:#c0392b;border-radius:7px;padding:3px 10px;font-size:11px;cursor:pointer;">Voltar a cobrar</button>' +
+      '</div>').join('');
+  }
+  document.getElementById('eqsup-cadastradas').innerHTML = h;
+  document.getElementById('eqsup-erro').textContent = '';
+  const btn = document.getElementById('eqsup-salvar');
+  if (btn) btn.style.display = (estrutura.length || outros.length) ? 'inline-block' : 'none';
+}
+
+function eqsupTrocouSup(sel, cod) {
+  const bloco = document.getElementById('eqsup-novo-' + cod);
+  if (bloco) bloco.style.display = sel.value === '__novo__' ? 'block' : 'none';
+}
+
+function eqsupListaAtual() {
+  const out = Object.keys(EQSUP.extra).map(c => {
+    const reg = { codigo: c, supervisor: EQSUP.extra[c] };
+    if (EQSUP.bases[EQSUP.extra[c]]) reg.base = EQSUP.bases[EQSUP.extra[c]];
+    return reg;
+  });
+  EQSUP.ignoradas.forEach(c => out.push({ codigo: c, ignorar: true }));
+  return out;
+}
+
+async function eqsupGravar(lista, msgOk) {
+  const res = await fetch(EQSUP_SB_URL + '/rest/v1/snapshots', {
+    method: 'POST',
+    headers: { apikey: EQSUP_SB_KEY, Authorization: 'Bearer ' + EQSUP_SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+    body: JSON.stringify({ regiao: 'Equipes_Supervisor', dados: lista, atualizado_em: new Date().toISOString() }),
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  showToast(msgOk, 2500);
+  setTimeout(() => location.reload(), 900);
+}
+
+async function eqsupSalvar() {
+  const erro = document.getElementById('eqsup-erro');
+  erro.textContent = '';
+  const lista = eqsupListaAtual();
+  let novos = 0;
+  const pend = eqsupPendentes();
+  for (let i = 0; i < pend.length; i++) {
+    const cod = pend[i];
+    const sel = document.getElementById('eqsup-sel-' + cod);
+    if (!sel || !sel.value) continue;
+    let supervisor = sel.value, base = '';
+    if (supervisor === '__novo__') {
+      supervisor = (document.getElementById('eqsup-nome-' + cod).value || '').trim();
+      base = document.getElementById('eqsup-base-' + cod).value || '';
+      if (!supervisor) { erro.textContent = 'Falta o nome do supervisor novo de ' + cod; return; }
+      if (!base) { erro.textContent = 'Falta a regiao do supervisor novo de ' + cod; return; }
+    }
+    const reg = { codigo: cod, supervisor: supervisor };
+    if (base) reg.base = base;
+    lista.push(reg);
+    novos++;
+  }
+  if (!novos) { erro.textContent = 'Escolhe o supervisor de pelo menos uma equipe.'; return; }
+  const btn = document.getElementById('eqsup-salvar');
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  try {
+    await eqsupGravar(lista, '✔ Cadastrado. Recarregando...');
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'Salvar';
+    erro.textContent = 'Erro ao salvar -- tenta de novo';
+  }
+}
+
+async function eqsupIgnorar(cod) {
+  const lista = eqsupListaAtual().filter(r => r.codigo !== cod);
+  lista.push({ codigo: cod, ignorar: true });
+  try {
+    await eqsupGravar(lista, '✔ ' + cod + ' nao vai mais aparecer. Recarregando...');
+  } catch (e) {
+    document.getElementById('eqsup-erro').textContent = 'Erro ao salvar -- tenta de novo';
+  }
+}
+
+async function eqsupRemover(cod) {
+  try {
+    await eqsupGravar(eqsupListaAtual().filter(r => r.codigo !== cod), '✔ Removido. Recarregando...');
+  } catch (e) {
+    document.getElementById('eqsup-erro').textContent = 'Erro ao remover -- tenta de novo';
   }
 }
 
@@ -2163,14 +2380,18 @@ ${bodyContent}
 
 // ══ TAB NAVIGATION ══
 function setTab(tab) {
-  const isGer = tab === 'gerador';
-  document.getElementById('main').style.display = isGer ? 'block' : 'none';
-  document.getElementById('painel-section').style.display = isGer ? 'none' : 'block';
-  document.getElementById('tab-gerador').style.color = isGer ? '#e8a020' : '#8097b8';
-  document.getElementById('tab-gerador').style.borderBottomColor = isGer ? '#e8a020' : 'transparent';
-  document.getElementById('tab-painel').style.color = isGer ? '#8097b8' : '#e8a020';
-  document.getElementById('tab-painel').style.borderBottomColor = isGer ? 'transparent' : '#e8a020';
-  if (!isGer) pgAbrirPainel();
+  document.getElementById('main').style.display = tab === 'gerador' ? 'block' : 'none';
+  document.getElementById('painel-section').style.display = tab === 'painel' ? 'block' : 'none';
+  document.getElementById('equipes-section').style.display = tab === 'equipes' ? 'block' : 'none';
+  ['gerador', 'painel', 'equipes'].forEach(t => {
+    const b = document.getElementById('tab-' + t);
+    if (!b) return;
+    b.style.color = t === tab ? '#e8a020' : '#8097b8';
+    b.style.borderBottomColor = t === tab ? '#e8a020' : 'transparent';
+    b.style.fontWeight = t === tab ? '700' : '500';
+  });
+  if (tab === 'painel') pgAbrirPainel();
+  if (tab === 'equipes') eqsupRenderAba();
 }
 
 // ══ PAINEL GERENCIAL ══
