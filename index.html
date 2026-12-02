@@ -3537,10 +3537,23 @@ function mxUnidade(r, regiao, mapa) {
 // A própria base traz Processo e Tipo TdC. O mapa de códigos só entra se
 // essas colunas vierem vazias (base antiga).
 function mxCodigo(r) {
-  const t = (r['Tipo Remessa WIN'] || r[' Tipo de Serviço'] || r['Tipo de Serviço'] || '').trim().toUpperCase();
-  return t.split(' - ')[0].trim().split(' ')[0];
+  if (r.__cod === undefined) {
+    const t = (r['Tipo Remessa WIN'] || r[' Tipo de Serviço'] || r['Tipo de Serviço'] || '').trim().toUpperCase();
+    r.__cod = t.split(' - ')[0].trim().split(' ')[0];
+  }
+  return r.__cod;
+}
+function mxRegDe(r) {
+  // __treg, e nao __reg: __reg ja e a regiao da linha (Sul, CentroSul, Leste).
+  if (r.__treg === undefined) r.__treg = getTipoOrdem(r);
+  return r.__treg;
 }
 function mxProcDe(r) {
+  if (r.__proc !== undefined) return r.__proc;
+  r.__proc = mxProcCalc(r);
+  return r.__proc;
+}
+function mxProcCalc(r) {
   const p = mxNorm(r['Processo']);
   if (p.indexOf('NOVAS') === 0) return 'NC';
   if (p.indexOf('INADIMPL') >= 0) return 'IN';
@@ -3580,20 +3593,51 @@ function mxDiaRot(k) {
 }
 
 // ── Recorte atual ─────────────────────────────────────────────────────────
-function mxFiltrar(modo) {
+// `pular` diz qual filtro NAO entra na conta: 'proc', 'reg', 'win' ou nada.
+// E o que faz os tres conversarem -- cada um mostra o que sobra depois dos outros.
+function mxBase(pular) {
   const out = [];
   PG_REGIOES.forEach(reg => {
     const pac = PG_CACHE[reg.k];
     if (!pac) return;
     pac.dados.forEach(r => {
-      if (modo === 'campo' && !mxEmCampo(r)) return;
-      if (mxProc && mxProcDe(r) !== mxProc) return;
-      if (mxReg && getTipoOrdem(r) !== mxReg) return;
-      if (mxTipos.length && mxTipos.indexOf(mxCodigo(r)) < 0) return;
+      if (pular !== 'proc' && mxProc && mxProcDe(r) !== mxProc) return;
+      if (pular !== 'reg' && mxReg && mxRegDe(r) !== mxReg) return;
+      if (pular !== 'win' && mxTipos.length && mxTipos.indexOf(mxCodigo(r)) < 0) return;
       out.push(r);
     });
   });
   return out;
+}
+
+function mxFiltrar(modo) {
+  const rows = mxBase(null);
+  return modo === 'campo' ? rows.filter(mxEmCampo) : rows;
+}
+
+// Numero em cada botao de Processo e de Tipo: quanto sobra se clicar nele, com os
+// outros filtros como estao. Zero fica apagado, mas continua clicavel -- esconder
+// botao faz a tela mudar de forma a cada clique.
+function mxBotoesNum(pref, cont, rot) {
+  Object.keys(rot).forEach(k => {
+    const b = document.getElementById(pref + (k || 'all'));
+    if (!b) return;
+    const n = cont[k] || 0;
+    b.innerHTML = mxEsc(rot[k]) + ' <span style="opacity:.55;font-weight:700;">' + n + '</span>';
+    b.style.opacity = (!n && k) ? '.4' : '';
+  });
+}
+
+function mxAtualizarFiltros() {
+  const proc = { '': 0, NC: 0, IN: 0, PE: 0 };
+  mxBase('proc').forEach(r => { proc['']++; const p = mxProcDe(r); if (proc[p] !== undefined) proc[p]++; });
+  mxBotoesNum('mx-proc-', proc, { '': 'Todos', NC: 'Novas Conexões', IN: 'Gestão Inadimplências', PE: 'Gestão Perdas' });
+
+  const reg = { '': 0, REG: 0, NREG: 0 };
+  mxBase('reg').forEach(r => { reg['']++; const t = mxRegDe(r); if (reg[t] !== undefined) reg[t]++; });
+  mxBotoesNum('mx-reg-', reg, { '': 'Todas', REG: 'Reguladas', NREG: 'Não reguladas' });
+
+  mxRenderWinMenu(false);
 }
 
 // Tira o que ja venceu. Usado quando o botao "Ocultar vencidas" esta ligado:
@@ -3876,7 +3920,7 @@ function mxCarimbo() {
 // colunas, e so depois vem "por processo" do mesmo jeito. E assim que da pra
 // ler Sul em campo contra Sul em carteira sem tirar o olho da coluna.
 function mxRender() {
-  mxRenderWinMenu(false);   // tipo novo no relatorio aparece no menu sozinho
+  mxAtualizarFiltros();   // os tres filtros se acertam antes de desenhar a tabela
   mxNodos = [];
   mxArvores = {};
   mxRenderizadas = {};
@@ -4777,8 +4821,11 @@ function mxWinRot(r) {
   return i > 0 ? t.slice(i + 3).trim() : '';
 }
 
-// Conta sobre TUDO que esta carregado, sem os outros filtros: assim o numero do lado de
-// cada tipo nao fica dancando enquanto se mexe em Processo e Tipo.
+// A lista segue Processo e Tipo: marcou "Gestao Inadimplencias" e aqui so ficam as
+// remessas que existem dentro disso, com a contagem desse recorte. Varre tudo numa
+// passada so pra aprender o nome de cada codigo, mas so conta o que passa nos outros
+// filtros. O que ja esta marcado continua aparecendo mesmo zerado, senao nao haveria
+// como desmarcar.
 function mxWinLista() {
   const m = {};
   PG_REGIOES.forEach(reg => {
@@ -4789,10 +4836,14 @@ function mxWinLista() {
       if (!c) return;
       if (!m[c]) m[c] = { cod: c, rot: mxWinRot(r), n: 0 };
       if (!m[c].rot) m[c].rot = mxWinRot(r);
+      if (mxProc && mxProcDe(r) !== mxProc) return;
+      if (mxReg && mxRegDe(r) !== mxReg) return;
       m[c].n++;
     });
   });
-  return Object.keys(m).map(k => m[k]).sort((a, b) => b.n - a.n || a.cod.localeCompare(b.cod));
+  return Object.keys(m).map(k => m[k])
+    .filter(x => x.n || mxTipos.indexOf(x.cod) >= 0)
+    .sort((a, b) => b.n - a.n || a.cod.localeCompare(b.cod));
 }
 
 function mxWinBtnLabel() {
@@ -4871,12 +4922,28 @@ document.addEventListener('click', function (e) {
 function mxSetProc(p) {
   mxProc = p;
   mxMarcar('mx-proc-', p, ['', 'NC', 'IN', 'PE']);
+  mxLimparWinSumidas();
   mxRender();
 }
 function mxSetReg(t) {
   mxReg = t;
   mxMarcar('mx-reg-', t, ['', 'REG', 'NREG']);
+  mxLimparWinSumidas();
   mxRender();
+}
+
+// Remessa marcada que nao existe mais no recorte novo sai sozinha: senao a tela zerava
+// e o motivo ficava escondido dentro do menu fechado.
+function mxLimparWinSumidas() {
+  if (!mxTipos.length) return;
+  const vivas = {};
+  mxBase('win').forEach(r => { vivas[mxCodigo(r)] = 1; });
+  const antes = mxTipos.length;
+  mxTipos = mxTipos.filter(c => vivas[c]);
+  if (mxTipos.length !== antes) {
+    mxWinChave = '';
+    showToast('Remessa WIN: ' + (antes - mxTipos.length) + ' tipo(s) nao existe(m) nesse recorte e sairam do filtro', 3500);
+  }
 }
 function mxSetDias(n) {
   mxDias = n;
