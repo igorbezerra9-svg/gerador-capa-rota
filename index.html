@@ -435,6 +435,123 @@
     display: none; z-index: 9999; box-shadow: 0 4px 20px rgba(0,0,0,.3);
   }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style id="redesign">
+/* ===== REDESIGN (teste local) — só CSS por cima do original; nenhuma lógica foi alterada ===== */
+:root{
+  --ink:#0d1b2a; --ink-2:#16293f; --line:#e1e7f0; --bg:#f3f6fa; --muted:#556579;
+  --accent:#e8a020; --accent-hover:#f2b13a; --ring:#2563eb;
+  --font-head:'Fira Sans','Segoe UI',system-ui,sans-serif;
+  --font-body:'Fira Sans','Segoe UI',system-ui,sans-serif;
+  --font-mono:'Fira Code','Consolas',monospace;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-body)!important;background:var(--bg)!important;color:var(--ink);padding-left:248px;font-size:14px;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ring)!important;outline-offset:2px!important}
+
+/* --- barra lateral: marca + abas --- */
+#app-header{position:fixed!important;top:0;left:0;width:248px;height:88px;padding:0 20px!important;background:var(--ink)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;z-index:30;gap:12px!important;justify-content:flex-start!important}
+#app-header .logo{width:40px!important;height:40px!important;border-radius:10px!important;font-family:var(--font-mono);font-size:16px!important;letter-spacing:-.5px}
+#app-header h1{font-size:15px!important;font-weight:600!important;line-height:1.25!important;color:#fff}
+#app-header p{font-size:11px!important;letter-spacing:.8px!important;color:var(--accent)!important}
+#app-header + div{position:fixed!important;top:88px;left:0;bottom:0;width:248px;flex-direction:column!important;padding:14px 12px!important;gap:2px!important;background:var(--ink)!important;border:0!important;z-index:30;overflow-y:auto}
+#app-header + div > button{display:flex!important;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px!important;border:0!important;border-radius:10px;background:transparent;color:#a9b8cd!important;font:500 14px var(--font-body)!important;transition:background .18s,color .18s}
+#app-header + div > button svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app-header + div > button:hover{background:rgba(255,255,255,.07);color:#fff!important}
+#app-header + div > button[style*="e8a020"],#app-header + div > button[style*="232, 160, 32"]{background:rgba(232,160,32,.15);color:#f6b94a!important;box-shadow:inset 3px 0 0 var(--accent);font-weight:600!important}
+
+/* --- áreas de conteúdo --- */
+#main,#painel-section,#equipes-section{max-width:1120px;margin:0 auto;padding:32px 36px!important}
+
+/* --- upload --- */
+#upload-zone{background:#fff!important;border:1.5px dashed #b8c5d9!important;border-radius:16px!important;padding:44px 32px!important;transition:border-color .2s,background .2s,box-shadow .2s}
+#upload-zone:hover,#upload-zone.dragover{border-color:var(--accent)!important;background:#fffaf0!important;box-shadow:0 0 0 4px rgba(232,160,32,.12)}
+#upload-zone .icon{width:56px;height:56px;margin:0 auto 14px;border-radius:14px;background:var(--ink);display:flex;align-items:center;justify-content:center;font-size:0!important}
+#upload-zone .icon svg{width:26px;height:26px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#upload-zone h2{font-size:20px!important;font-weight:600!important;letter-spacing:-.01em}
+#upload-zone p{font-size:14px!important;color:var(--muted)!important}
+#upload-zone .badge{font-family:var(--font-mono);font-size:12px!important;font-weight:500!important;border-radius:6px!important;padding:4px 10px!important;margin-top:14px!important}
+
+/* --- dados na nuvem --- */
+#cloud-panel > div{border:1px solid var(--line);border-radius:16px!important;box-shadow:none!important;background:#fff!important}
+#cloud-panel > div > div:first-child{background:#fff!important;border-bottom:1px solid var(--line)!important;padding:16px 20px!important}
+#cloud-panel > div > div:first-child > span{color:var(--accent);font-size:0!important;width:20px;height:20px;display:inline-block;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8a020' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17.5 19a4.5 4.5 0 1 0-1-8.9A6 6 0 1 0 5 14.5 4.5 4.5 0 0 0 6.5 19z'/%3E%3C/svg%3E")}
+#cloud-panel > div > div:first-child > div > div:first-child{color:var(--ink)!important;font-size:15px!important;font-weight:600!important}
+#cloud-panel > div > div:first-child > div > div:last-child{color:var(--muted)!important;font-size:13px!important}
+#cloud-panel [id^="btn-cloud"]{background:#fff!important;border:1px solid var(--line)!important;border-radius:12px!important;padding:14px 16px!important;transition:border-color .18s,box-shadow .18s,transform .18s}
+#cloud-panel [id^="btn-cloud"]:hover{border-color:var(--accent)!important;box-shadow:0 4px 14px rgba(13,27,42,.08);transform:translateY(-1px)}
+#cloud-panel [id^="btn-cloud"] > span{font-size:0!important;width:34px;height:34px;flex:none;border-radius:9px;background:var(--ink) no-repeat center/18px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8a020' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E")}
+#cloud-panel [id^="btn-cloud"] > div > div:first-child{font-size:15px!important;font-weight:600!important}
+#cloud-panel [id^="ts-"]{font-size:12px!important;color:var(--muted)!important;font-family:var(--font-mono);margin-top:3px!important}
+#cloud-panel [id^="btn-dl-"]{min-width:40px;min-height:40px;border-radius:10px!important;transition:background .18s}
+#cloud-panel [id^="btn-dl-"]:hover{background:var(--ink-2)!important}
+
+/* --- painel de controle (depois de carregar dados) --- */
+#control-panel{border:1px solid var(--line);border-radius:16px!important;box-shadow:none!important}
+#control-panel .cp-header{background:#fff!important;border-bottom:1px solid var(--line)}
+#control-panel .cp-header .file-name{color:var(--ink)!important;font-size:15px!important;font-weight:600}
+#control-panel .cp-header .file-stats{color:var(--muted)!important;font-size:13px!important;font-family:var(--font-mono)}
+#cp-change{color:var(--muted)!important;border-color:#c4cfdf!important;border-radius:8px!important;min-height:36px;transition:all .18s}
+#cp-change:hover{color:var(--ink)!important;border-color:var(--ink)!important}
+.cp-group label{font-size:12px!important;letter-spacing:.6px!important;color:var(--muted)!important}
+.cp-group select,.cp-group input{min-height:42px;border:1px solid #c4cfdf!important;border-radius:10px!important;background:#fff!important;font-size:14px!important}
+.cp-group select:focus,.cp-group input:focus{border-color:var(--ring)!important;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.btn-gerar{background:var(--accent)!important;color:var(--ink)!important;border-radius:12px!important;font-size:16px!important;font-weight:600!important;min-height:50px;transition:background .18s,transform .18s}
+.btn-gerar:hover:not(:disabled){background:var(--accent-hover)!important;opacity:1!important}
+.btn-gerar:active:not(:disabled){transform:scale(.99)}
+.stat-pill{border-radius:12px!important;border:1px solid rgba(13,27,42,.06)}
+.stat-pill .val{font-family:var(--font-mono);font-size:24px!important;font-weight:600!important}
+.stat-pill .lbl{font-size:11px!important}
+
+/* --- lista de equipes geradas --- */
+#result-section h3{font-size:12px!important;color:var(--muted)!important}
+.equipe-card{border:1px solid var(--line);box-shadow:none!important;border-radius:14px!important;padding:16px 20px!important;transition:border-color .18s,box-shadow .18s}
+.equipe-card:hover{border-color:#c4cfdf;box-shadow:0 4px 14px rgba(13,27,42,.06)!important}
+.equipe-card .eq-code{font-size:13px!important;border-radius:8px!important;padding:5px 11px!important}
+.equipe-card .eq-lider{font-size:14px!important}
+.equipe-card .eq-muni{font-size:12px!important;color:var(--muted)!important}
+.equipe-card .eq-count .num{font-family:var(--font-mono);font-weight:600!important}
+.equipe-card .eq-count .lbl{font-size:11px!important;color:var(--muted)!important}
+.btn-download-equipe,.btn-pdf-equipe,.btn-ver-equipe{min-height:36px;border-radius:8px!important;transition:background .18s,opacity .18s}
+.btn-download-all{border-radius:12px!important;min-height:48px;font-size:15px!important;font-weight:600!important}
+
+/* --- filtros do painel gerencial --- */
+.pg-reg-btn,.pg-tipo-btn,.pg-multisel-btn{min-height:36px;font-family:var(--font-body)!important;transition:all .18s}
+.pg-reg-btn:hover,.pg-tipo-btn:hover,.pg-multisel-btn:hover{border-color:var(--ink)!important}
+.pg-sub-btn{font-size:14px!important}
+
+#toast{border-radius:12px!important;font-size:14px!important}
+
+/* --- celular/tablet: volta para barra no topo --- */
+@media (max-width:860px){
+  body{padding-left:0}
+  #app-header{position:static!important;width:auto;height:auto;padding:14px 18px!important}
+  #app-header + div{position:sticky!important;top:0;bottom:auto;width:auto;flex-direction:row!important;overflow-x:auto;padding:8px 10px!important;border-bottom:1px solid rgba(255,255,255,.08)!important}
+  #app-header + div > button{width:auto;white-space:nowrap}
+  #main,#painel-section,#equipes-section{padding:20px 16px!important}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* --- ajustes após 1ª conferência --- */
+#upload-zone{margin-bottom:16px}
+#cloud-panel [id^="ts-"]{font-family:var(--font-body)!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+#cloud-panel [id^="btn-dl-"]{font-size:16px!important;font-weight:700}
+#app-header h1{font-size:14px!important}
+#app-header + div > button[style*="e8a020"],#app-header + div > button[style*="232, 160, 32"]{box-shadow:none!important;position:relative}
+#app-header + div > button[style*="e8a020"]::before,#app-header + div > button[style*="232, 160, 32"]::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.cp-group .pg-multisel-btn{background:#fff!important;min-height:42px;border:1px solid #c4cfdf!important;border-radius:10px!important;font-weight:500!important}
+.cp-group .pg-multisel-btn.active{background:var(--ink)!important;color:var(--accent)!important;border-color:var(--ink)!important}
+.btn-publish{border-radius:8px!important;min-height:34px}
+
+/* --- barra de filtros do painel: cada rótulo fica junto dos seus botões --- */
+.mx-grp{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+#pg-view-matriz > div:first-child{column-gap:24px!important;row-gap:10px!important}
+@media (max-width:1180px){.mx-grp{flex-wrap:wrap}}
+#mx-cs-menu{left:auto!important;right:0}
+
+</style>
 </head>
 <body>
 
@@ -450,15 +567,15 @@
 <div style="display:flex;gap:0;background:#0d1b2a;border-bottom:1px solid #1b2e45;padding:0 32px;">
   <button id="tab-gerador" onclick="setTab('gerador')"
     style="padding:10px 20px;border:none;border-bottom:3px solid #e8a020;background:transparent;color:#e8a020;font-size:13px;font-weight:700;cursor:pointer;">
-    📄 Gerador de Rota
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg> Gerador de Rota
   </button>
   <button id="tab-painel" onclick="setTab('painel')"
     style="padding:10px 20px;border:none;border-bottom:3px solid transparent;background:transparent;color:#8097b8;font-size:13px;font-weight:500;cursor:pointer;">
-    📊 Painel Gerencial
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Painel Gerencial
   </button>
   <button id="tab-equipes" onclick="setTab('equipes')"
     style="padding:10px 20px;border:none;border-bottom:3px solid transparent;background:transparent;color:#8097b8;font-size:13px;font-weight:500;cursor:pointer;">
-    👷 Equipes
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.4c1.8.8 3 2.6 3 5.6"/></svg> Equipes
   </button>
 </div>
 
@@ -467,7 +584,7 @@
   <!-- Upload -->
   <div id="upload-zone">
     <input type="file" id="file-input" accept=".xlsx,.xlsm">
-    <div class="icon">📁</div>
+    <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg></div>
     <h2>Arraste o relatório CDU aqui</h2>
     <p>ou clique para selecionar o arquivo</p>
     <div class="badge">XLSX — Aba TdC</div>
@@ -764,17 +881,30 @@ padding:8px 12px;margin-bottom:14px;font-size:11.5px;color:#14487e;line-height:1
   <!-- VISAO POR DIA DE VENCIMENTO (Enviado a campo / Carteira) -->
   <div id="pg-view-matriz">
     <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center;">
+      <div class="mx-grp">
       <span style="font-size:11px;color:var(--gray-400);font-weight:700;text-transform:uppercase;letter-spacing:1px;">Processo:</span>
       <button class="pg-tipo-btn active" id="mx-proc-all" onclick="mxSetProc('')">Todos</button>
       <button class="pg-tipo-btn" id="mx-proc-NC" onclick="mxSetProc('NC')">Novas Conexões</button>
       <button class="pg-tipo-btn" id="mx-proc-IN" onclick="mxSetProc('IN')">Gestão Inadimplências</button>
       <button class="pg-tipo-btn" id="mx-proc-PE" onclick="mxSetProc('PE')">Gestão Perdas</button>
-      <span style="width:12px;"></span>
+      </div><div class="mx-grp">
       <span style="font-size:11px;color:var(--gray-400);font-weight:700;text-transform:uppercase;letter-spacing:1px;">Tipo:</span>
       <button class="pg-tipo-btn active" id="mx-reg-all" onclick="mxSetReg('')">Todas</button>
       <button class="pg-tipo-btn" id="mx-reg-REG" onclick="mxSetReg('REG')" style="background:#e8f4fd;color:#1565c0;border-color:#90caf9;">Reguladas</button>
       <button class="pg-tipo-btn" id="mx-reg-NREG" onclick="mxSetReg('NREG')" style="background:#fff3e8;color:#bf360c;border-color:#ffb74d;">Não reguladas</button>
-      <span style="width:12px;"></span>
+      </div><div class="mx-grp">
+      <span style="font-size:11px;color:var(--gray-400);font-weight:700;text-transform:uppercase;letter-spacing:1px;">Centro de Serviço:</span>
+      <div class="pg-multisel" id="mx-cs-wrap">
+        <button type="button" class="pg-multisel-btn" id="mx-cs-btn" onclick="mxToggleCSDropdown(event)">Todos</button>
+        <div class="pg-multisel-menu" id="mx-cs-menu" style="display:none;min-width:300px;">
+          <div id="mx-cs-checkboxes" style="max-height:320px;overflow:auto;"></div>
+          <div class="pg-multisel-actions">
+            <a onclick="mxCSTodos()">Marcar todos</a>
+            <a onclick="mxCSLimpar()">Limpar</a>
+          </div>
+        </div>
+      </div>
+      </div><div class="mx-grp">
       <span style="font-size:11px;color:var(--gray-400);font-weight:700;text-transform:uppercase;letter-spacing:1px;">Remessa WIN:</span>
       <div class="pg-multisel" id="mx-win-wrap">
         <button type="button" class="pg-multisel-btn" id="mx-win-btn" onclick="mxToggleWinDropdown(event)">Todos</button>
@@ -788,6 +918,7 @@ padding:8px 12px;margin-bottom:14px;font-size:11.5px;color:#14487e;line-height:1
           </div>
         </div>
       </div>
+</div>
       <div style="margin-left:auto;display:flex;gap:10px;align-items:center;">
         <button class="pg-tipo-btn" id="mx-venc-btn" onclick="mxToggleVencidas()" title="Tira da tabela tudo que venceu antes de hoje">&#128065; Ocultar vencidas</button>
         <span id="mx-atualizado" style="font-size:10px;color:var(--gray-400);"></span>
@@ -3395,6 +3526,7 @@ const MX_ORDEM = {
 
 let mxProc = '';           // '' | NC | IN | PE
 let mxReg  = '';           // '' | REG | NREG
+let mxCS   = [];           // vazio = todos; senao os nomes de unidade escolhidos (Juazeiro, Iguatu...)
 let mxAberto = {};         // chave da linha -> true/false (expandida)
 let mxCarregando = false;
 let mxNodos = [];          // nós da tabela, pra abrir o detalhe ao clicar
@@ -3609,6 +3741,7 @@ function mxBase(pular) {
     pac.dados.forEach(r => {
       if (pular !== 'proc' && mxProc && mxProcDe(r) !== mxProc) return;
       if (pular !== 'reg' && mxReg && mxRegDe(r) !== mxReg) return;
+      if (pular !== 'cs' && mxCS.length && mxCS.indexOf(r.__uni) < 0) return;
       if (pular !== 'win' && mxTipos.length && mxTipos.indexOf(mxCodigo(r)) < 0) return;
       out.push(r);
     });
@@ -3643,6 +3776,7 @@ function mxAtualizarFiltros() {
   mxBase('reg').forEach(r => { reg['']++; const t = mxRegDe(r); if (reg[t] !== undefined) reg[t]++; });
   mxBotoesNum('mx-reg-', reg, { '': 'Todas', REG: 'Reguladas', NREG: 'Não reguladas' });
 
+  mxRenderCSMenu(false);
   mxRenderWinMenu(false);
 }
 
@@ -4099,6 +4233,7 @@ function mxContexto(modo) {
   const partes = [modo === 'campo' ? 'Enviado a campo' : 'Carteira'];
   if (mxProc) partes.push(MX_PROC_ROT[mxProc]);
   if (mxReg) partes.push(mxReg === 'REG' ? 'Reguladas' : 'Não reguladas');
+  if (mxCS.length) partes.push(mxCS.join(' + '));
   if (mxOcultarVenc) partes.push('sem as vencidas');
   return partes.join(' · ');
 }
@@ -4503,6 +4638,7 @@ function mxHistContagem(dia, modo, ctx) {
       if (modo === 'campo' && grupo !== 'C') return;
       if (mxProc && proc !== mxProc) return;
       if (mxReg && mxRegAjusta(proc, tipoReg) !== mxReg) return;
+      if (mxCS.length && mxCS.indexOf(l[0]) < 0) return;
       let col;
       if (!diaV) col = '__sem';
       else if (diaV < ctx.hojeK) col = '__venc';
@@ -4844,6 +4980,7 @@ function mxWinLista() {
       if (!m[c].rot) m[c].rot = mxWinRot(r);
       if (mxProc && mxProcDe(r) !== mxProc) return;
       if (mxReg && mxRegDe(r) !== mxReg) return;
+      if (mxCS.length && mxCS.indexOf(r.__uni) < 0) return;
       m[c].n++;
     });
   });
@@ -4884,7 +5021,7 @@ function mxToggleWinDropdown(e) {
   const menu = document.getElementById('mx-win-menu');
   const abrir = menu.style.display === 'none';
   menu.style.display = abrir ? 'block' : 'none';
-  if (abrir) { mxRenderWinMenu(true); document.getElementById('mx-win-busca').focus(); }
+  if (abrir) { const c = document.getElementById('mx-cs-menu'); if (c) c.style.display = 'none'; mxRenderWinMenu(true); document.getElementById('mx-win-busca').focus(); }
 }
 
 function mxToggleTipo(cb) {
@@ -4916,6 +5053,103 @@ function mxWinBuscar(v) {
   mxWinBusca = String(v || '').trim();
   mxRenderWinMenu(true);
 }
+
+// ── Filtro por Centro de Serviço ──────────────────────────────────────────
+// Escolhe uma ou mais unidades (Juazeiro, Iguatu, Russas...) e as tabelas, os KPIs,
+// a comparação com a foto e o Excel passam a falar so delas. A lista mostra quantas OS
+// cada unidade tem no recorte de Processo / Tipo / Remessa; o que ja esta marcado
+// continua na lista mesmo zerado, senao nao haveria como desmarcar.
+let mxCSChave = '';
+
+function mxCSLista() {
+  const m = {};
+  PG_REGIOES.forEach((reg, ri) => {
+    const pac = PG_CACHE[reg.k];
+    if (!pac) return;
+    pac.dados.forEach(r => {
+      const u = r.__uni;
+      if (!u) return;
+      if (!m[u]) m[u] = { nome: u, reg: reg.k, ri: ri, n: 0 };
+      if (mxProc && mxProcDe(r) !== mxProc) return;
+      if (mxReg && mxRegDe(r) !== mxReg) return;
+      if (mxTipos.length && mxTipos.indexOf(mxCodigo(r)) < 0) return;
+      m[u].n++;
+    });
+  });
+  return Object.keys(m).map(k => m[k])
+    .filter(x => x.n || mxCS.indexOf(x.nome) >= 0)
+    .sort((a, b) => (a.nome === 'Outros') - (b.nome === 'Outros') || a.ri - b.ri || b.n - a.n || a.nome.localeCompare(b.nome));
+}
+
+function mxCSBtnLabel() {
+  const btn = document.getElementById('mx-cs-btn');
+  if (!btn) return;
+  if (!mxCS.length) { btn.textContent = 'Todos'; btn.classList.remove('active'); }
+  else if (mxCS.length === 1) { btn.textContent = mxCS[0]; btn.classList.add('active'); }
+  else { btn.textContent = mxCS.length + ' selecionados'; btn.classList.add('active'); }
+}
+
+function mxRenderCSMenu(forcar) {
+  const cx = document.getElementById('mx-cs-checkboxes');
+  if (!cx) return;
+  const lista = mxCSLista();
+  const chave = lista.map(x => x.nome + ':' + x.n).join('|');
+  if (!forcar && chave === mxCSChave) { mxCSBtnLabel(); return; }
+  mxCSChave = chave;
+  cx.innerHTML = lista.length
+    ? lista.map(x => '<label><input type="checkbox" value="' + mxEsc(x.nome) + '"' +
+        (mxCS.indexOf(x.nome) >= 0 ? ' checked' : '') + ' onchange="mxToggleCS(this)">' +
+        '<span style="flex:1;"><b>' + mxEsc(x.nome) + '</b>' +
+        (x.nome !== 'Outros' ? ' <span style="font-weight:500;color:var(--gray-400);">' + mxEsc(MX_REG_ROT[x.reg] || x.reg) + '</span>' : '') + '</span>' +
+        '<span style="color:var(--gray-400);font-weight:700;">' + x.n + '</span></label>').join('')
+    : '<div style="padding:8px;font-size:12px;color:var(--gray-400);">Carregue os dados primeiro.</div>';
+  mxCSBtnLabel();
+}
+
+function mxToggleCSDropdown(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById('mx-cs-menu');
+  const abrir = menu.style.display === 'none';
+  menu.style.display = abrir ? 'block' : 'none';
+  if (abrir) {
+    const w = document.getElementById('mx-win-menu');
+    if (w) w.style.display = 'none';
+    mxRenderCSMenu(true);
+  }
+}
+
+function mxToggleCS(cb) {
+  if (cb.checked) { if (mxCS.indexOf(cb.value) < 0) mxCS.push(cb.value); }
+  else mxCS = mxCS.filter(v => v !== cb.value);
+  mxCSBtnLabel();
+  mxLimparWinSumidas();
+  mxRender();
+}
+
+function mxCSTodos() {
+  document.querySelectorAll('#mx-cs-checkboxes input[type=checkbox]').forEach(b => {
+    b.checked = true;
+    if (mxCS.indexOf(b.value) < 0) mxCS.push(b.value);
+  });
+  mxCSBtnLabel();
+  mxLimparWinSumidas();
+  mxRender();
+}
+
+function mxCSLimpar() {
+  document.querySelectorAll('#mx-cs-checkboxes input[type=checkbox]').forEach(b => { b.checked = false; });
+  mxCS = [];
+  mxCSBtnLabel();
+  mxRender();
+}
+
+document.addEventListener('click', function (e) {
+  const wrap = document.getElementById('mx-cs-wrap');
+  if (wrap && !wrap.contains(e.target)) {
+    const menu = document.getElementById('mx-cs-menu');
+    if (menu) menu.style.display = 'none';
+  }
+});
 
 document.addEventListener('click', function (e) {
   const wrap = document.getElementById('mx-win-wrap');
