@@ -3543,9 +3543,15 @@ function mxCodigo(r) {
   }
   return r.__cod;
 }
+// No painel gerencial, Gestao Perdas NAO conta como regulada: o que o codigo
+// diz que e REG vira NREG quando o processo e Perdas. So vale aqui -- a capa
+// de rota e a aba Equipes continuam usando getTipoOrdem puro.
+function mxRegAjusta(proc, tipo) {
+  return (proc === 'PE' && tipo === 'REG') ? 'NREG' : tipo;
+}
 function mxRegDe(r) {
   // __treg, e nao __reg: __reg ja e a regiao da linha (Sul, CentroSul, Leste).
-  if (r.__treg === undefined) r.__treg = getTipoOrdem(r);
+  if (r.__treg === undefined) r.__treg = mxRegAjusta(mxProcDe(r), getTipoOrdem(r));
   return r.__treg;
 }
 function mxProcDe(r) {
@@ -4267,7 +4273,7 @@ function histResumo(dados, regiao) {
       mxSubDe(r),
       mxEmCampo(r) ? 'C' : 'K',
       mxDiaKey(r),
-      getTipoOrdem(r) || ''
+      mxRegDe(r) || ''
     ].join('\u0001');
     cont[chave] = (cont[chave] || 0) + 1;
   });
@@ -4496,7 +4502,7 @@ function mxHistContagem(dia, modo, ctx) {
       const proc = l[1], grupo = l[3], diaV = l[4], tipoReg = l[5], n = +l[6] || 0;
       if (modo === 'campo' && grupo !== 'C') return;
       if (mxProc && proc !== mxProc) return;
-      if (mxReg && tipoReg !== mxReg) return;
+      if (mxReg && mxRegAjusta(proc, tipoReg) !== mxReg) return;
       let col;
       if (!diaV) col = '__sem';
       else if (diaV < ctx.hojeK) col = '__venc';
