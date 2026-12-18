@@ -549,7 +549,6 @@ button{cursor:pointer}
 .mx-grp{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
 #pg-view-matriz > div:first-child{column-gap:24px!important;row-gap:10px!important}
 @media (max-width:1180px){.mx-grp{flex-wrap:wrap}}
-#mx-cs-menu{left:auto!important;right:0}
 
 </style>
 </head>
@@ -882,6 +881,12 @@ padding:8px 12px;margin-bottom:14px;font-size:11.5px;color:#14487e;line-height:1
   <div id="pg-view-matriz">
     <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center;">
       <div class="mx-grp">
+      <span style="font-size:11px;color:var(--gray-400);font-weight:700;text-transform:uppercase;letter-spacing:1px;">Região:</span>
+      <button class="pg-tipo-btn active" id="mx-rg-all" onclick="mxRegioesLimpar()">Todas</button>
+      <button class="pg-tipo-btn" id="mx-rg-Sul" onclick="mxToggleRegiao('Sul')">Sul</button>
+      <button class="pg-tipo-btn" id="mx-rg-CentroSul" onclick="mxToggleRegiao('CentroSul')">Centro Sul</button>
+      <button class="pg-tipo-btn" id="mx-rg-Leste" onclick="mxToggleRegiao('Leste')">Leste</button>
+      </div><div class="mx-grp">
       <span style="font-size:11px;color:var(--gray-400);font-weight:700;text-transform:uppercase;letter-spacing:1px;">Processo:</span>
       <button class="pg-tipo-btn active" id="mx-proc-all" onclick="mxSetProc('')">Todos</button>
       <button class="pg-tipo-btn" id="mx-proc-NC" onclick="mxSetProc('NC')">Novas Conexões</button>
@@ -892,18 +897,6 @@ padding:8px 12px;margin-bottom:14px;font-size:11.5px;color:#14487e;line-height:1
       <button class="pg-tipo-btn active" id="mx-reg-all" onclick="mxSetReg('')">Todas</button>
       <button class="pg-tipo-btn" id="mx-reg-REG" onclick="mxSetReg('REG')" style="background:#e8f4fd;color:#1565c0;border-color:#90caf9;">Reguladas</button>
       <button class="pg-tipo-btn" id="mx-reg-NREG" onclick="mxSetReg('NREG')" style="background:#fff3e8;color:#bf360c;border-color:#ffb74d;">Não reguladas</button>
-      </div><div class="mx-grp">
-      <span style="font-size:11px;color:var(--gray-400);font-weight:700;text-transform:uppercase;letter-spacing:1px;">Centro de Serviço:</span>
-      <div class="pg-multisel" id="mx-cs-wrap">
-        <button type="button" class="pg-multisel-btn" id="mx-cs-btn" onclick="mxToggleCSDropdown(event)">Todos</button>
-        <div class="pg-multisel-menu" id="mx-cs-menu" style="display:none;min-width:300px;">
-          <div id="mx-cs-checkboxes" style="max-height:320px;overflow:auto;"></div>
-          <div class="pg-multisel-actions">
-            <a onclick="mxCSTodos()">Marcar todos</a>
-            <a onclick="mxCSLimpar()">Limpar</a>
-          </div>
-        </div>
-      </div>
       </div><div class="mx-grp">
       <span style="font-size:11px;color:var(--gray-400);font-weight:700;text-transform:uppercase;letter-spacing:1px;">Remessa WIN:</span>
       <div class="pg-multisel" id="mx-win-wrap">
@@ -3526,7 +3519,7 @@ const MX_ORDEM = {
 
 let mxProc = '';           // '' | NC | IN | PE
 let mxReg  = '';           // '' | REG | NREG
-let mxCS   = [];           // vazio = todos; senao os nomes de unidade escolhidos (Juazeiro, Iguatu...)
+let mxRegioes = [];        // vazio = as tres; senao as regioes marcadas (Sul, CentroSul, Leste)
 let mxAberto = {};         // chave da linha -> true/false (expandida)
 let mxCarregando = false;
 let mxNodos = [];          // nós da tabela, pra abrir o detalhe ao clicar
@@ -3738,10 +3731,10 @@ function mxBase(pular) {
   PG_REGIOES.forEach(reg => {
     const pac = PG_CACHE[reg.k];
     if (!pac) return;
+    if (pular !== 'regiao' && mxRegioes.length && mxRegioes.indexOf(reg.k) < 0) return;
     pac.dados.forEach(r => {
       if (pular !== 'proc' && mxProc && mxProcDe(r) !== mxProc) return;
       if (pular !== 'reg' && mxReg && mxRegDe(r) !== mxReg) return;
-      if (pular !== 'cs' && mxCS.length && mxCS.indexOf(r.__uni) < 0) return;
       if (pular !== 'win' && mxTipos.length && mxTipos.indexOf(mxCodigo(r)) < 0) return;
       out.push(r);
     });
@@ -3776,7 +3769,11 @@ function mxAtualizarFiltros() {
   mxBase('reg').forEach(r => { reg['']++; const t = mxRegDe(r); if (reg[t] !== undefined) reg[t]++; });
   mxBotoesNum('mx-reg-', reg, { '': 'Todas', REG: 'Reguladas', NREG: 'Não reguladas' });
 
-  mxRenderCSMenu(false);
+  const rg = { '': 0, Sul: 0, CentroSul: 0, Leste: 0 };
+  mxBase('regiao').forEach(r => { rg['']++; if (rg[r.__reg] !== undefined) rg[r.__reg]++; });
+  mxBotoesNum('mx-rg-', rg, { '': 'Todas', Sul: 'Sul', CentroSul: 'Centro Sul', Leste: 'Leste' });
+  mxMarcarRegioes();
+
   mxRenderWinMenu(false);
 }
 
@@ -4233,7 +4230,7 @@ function mxContexto(modo) {
   const partes = [modo === 'campo' ? 'Enviado a campo' : 'Carteira'];
   if (mxProc) partes.push(MX_PROC_ROT[mxProc]);
   if (mxReg) partes.push(mxReg === 'REG' ? 'Reguladas' : 'Não reguladas');
-  if (mxCS.length) partes.push(mxCS.join(' + '));
+  if (mxRegioes.length) partes.push(PG_REGIOES.filter(x => mxRegioes.indexOf(x.k) >= 0).map(x => x.rot).join(' + '));
   if (mxOcultarVenc) partes.push('sem as vencidas');
   return partes.join(' · ');
 }
@@ -4638,7 +4635,7 @@ function mxHistContagem(dia, modo, ctx) {
       if (modo === 'campo' && grupo !== 'C') return;
       if (mxProc && proc !== mxProc) return;
       if (mxReg && mxRegAjusta(proc, tipoReg) !== mxReg) return;
-      if (mxCS.length && mxCS.indexOf(l[0]) < 0) return;
+      if (mxRegioes.length && mxRegioes.indexOf(reg) < 0) return;
       let col;
       if (!diaV) col = '__sem';
       else if (diaV < ctx.hojeK) col = '__venc';
@@ -4888,7 +4885,7 @@ function mxHistRecorte(ctx, modo, comFoto) {
     + (emCampo ? '' : mxHistAlertaCarteira())
     + mxHistCabecalho(ctx);
   const soma = { agora: {}, antes: {} };
-  PG_REGIOES.filter(x => comFoto[x.k]).forEach(reg => {
+  PG_REGIOES.filter(x => comFoto[x.k] && (!mxRegioes.length || mxRegioes.indexOf(x.k) >= 0)).forEach(reg => {
     const a = agora[reg.k] || {}, b = antes[reg.k] || {};
     h += '<tr style="border-bottom:0.5px solid #f0e6d2;background:#fff;">'
       + '<td style="padding:5px 12px;font-weight:700;color:#0d1b2a;">' + MX_REG_ROT[reg.k] + '</td>';
@@ -4973,6 +4970,7 @@ function mxWinLista() {
   PG_REGIOES.forEach(reg => {
     const pac = PG_CACHE[reg.k];
     if (!pac) return;
+    if (mxRegioes.length && mxRegioes.indexOf(reg.k) < 0) return;
     pac.dados.forEach(r => {
       const c = mxCodigo(r);
       if (!c) return;
@@ -4980,7 +4978,6 @@ function mxWinLista() {
       if (!m[c].rot) m[c].rot = mxWinRot(r);
       if (mxProc && mxProcDe(r) !== mxProc) return;
       if (mxReg && mxRegDe(r) !== mxReg) return;
-      if (mxCS.length && mxCS.indexOf(r.__uni) < 0) return;
       m[c].n++;
     });
   });
@@ -5021,7 +5018,7 @@ function mxToggleWinDropdown(e) {
   const menu = document.getElementById('mx-win-menu');
   const abrir = menu.style.display === 'none';
   menu.style.display = abrir ? 'block' : 'none';
-  if (abrir) { const c = document.getElementById('mx-cs-menu'); if (c) c.style.display = 'none'; mxRenderWinMenu(true); document.getElementById('mx-win-busca').focus(); }
+  if (abrir) { mxRenderWinMenu(true); document.getElementById('mx-win-busca').focus(); }
 }
 
 function mxToggleTipo(cb) {
@@ -5054,102 +5051,36 @@ function mxWinBuscar(v) {
   mxRenderWinMenu(true);
 }
 
-// ── Filtro por Centro de Serviço ──────────────────────────────────────────
-// Escolhe uma ou mais unidades (Juazeiro, Iguatu, Russas...) e as tabelas, os KPIs,
-// a comparação com a foto e o Excel passam a falar so delas. A lista mostra quantas OS
-// cada unidade tem no recorte de Processo / Tipo / Remessa; o que ja esta marcado
-// continua na lista mesmo zerado, senao nao haveria como desmarcar.
-let mxCSChave = '';
-
-function mxCSLista() {
-  const m = {};
-  PG_REGIOES.forEach((reg, ri) => {
-    const pac = PG_CACHE[reg.k];
-    if (!pac) return;
-    pac.dados.forEach(r => {
-      const u = r.__uni;
-      if (!u) return;
-      if (!m[u]) m[u] = { nome: u, reg: reg.k, ri: ri, n: 0 };
-      if (mxProc && mxProcDe(r) !== mxProc) return;
-      if (mxReg && mxRegDe(r) !== mxReg) return;
-      if (mxTipos.length && mxTipos.indexOf(mxCodigo(r)) < 0) return;
-      m[u].n++;
-    });
+// ── Filtro por Região ─────────────────────────────────────────────────────
+// Marca uma ou mais regioes (Sul, Centro Sul, Leste); nenhuma marcada = as tres.
+// Vale pra tudo da aba: tabelas, KPIs, contagem dos botoes, comparacao com a foto
+// e o texto do Excel/copia. O numero em cada botao e quanto sobra se ele for
+// marcado, com Processo, Tipo e Remessa como estao.
+function mxMarcarRegioes() {
+  const t = document.getElementById('mx-rg-all');
+  if (t) t.classList.toggle('active', !mxRegioes.length);
+  PG_REGIOES.forEach(x => {
+    const b = document.getElementById('mx-rg-' + x.k);
+    if (b) b.classList.toggle('active', mxRegioes.indexOf(x.k) >= 0);
   });
-  return Object.keys(m).map(k => m[k])
-    .filter(x => x.n || mxCS.indexOf(x.nome) >= 0)
-    .sort((a, b) => (a.nome === 'Outros') - (b.nome === 'Outros') || a.ri - b.ri || b.n - a.n || a.nome.localeCompare(b.nome));
 }
 
-function mxCSBtnLabel() {
-  const btn = document.getElementById('mx-cs-btn');
-  if (!btn) return;
-  if (!mxCS.length) { btn.textContent = 'Todos'; btn.classList.remove('active'); }
-  else if (mxCS.length === 1) { btn.textContent = mxCS[0]; btn.classList.add('active'); }
-  else { btn.textContent = mxCS.length + ' selecionados'; btn.classList.add('active'); }
-}
-
-function mxRenderCSMenu(forcar) {
-  const cx = document.getElementById('mx-cs-checkboxes');
-  if (!cx) return;
-  const lista = mxCSLista();
-  const chave = lista.map(x => x.nome + ':' + x.n).join('|');
-  if (!forcar && chave === mxCSChave) { mxCSBtnLabel(); return; }
-  mxCSChave = chave;
-  cx.innerHTML = lista.length
-    ? lista.map(x => '<label><input type="checkbox" value="' + mxEsc(x.nome) + '"' +
-        (mxCS.indexOf(x.nome) >= 0 ? ' checked' : '') + ' onchange="mxToggleCS(this)">' +
-        '<span style="flex:1;"><b>' + mxEsc(x.nome) + '</b>' +
-        (x.nome !== 'Outros' ? ' <span style="font-weight:500;color:var(--gray-400);">' + mxEsc(MX_REG_ROT[x.reg] || x.reg) + '</span>' : '') + '</span>' +
-        '<span style="color:var(--gray-400);font-weight:700;">' + x.n + '</span></label>').join('')
-    : '<div style="padding:8px;font-size:12px;color:var(--gray-400);">Carregue os dados primeiro.</div>';
-  mxCSBtnLabel();
-}
-
-function mxToggleCSDropdown(e) {
-  if (e) e.stopPropagation();
-  const menu = document.getElementById('mx-cs-menu');
-  const abrir = menu.style.display === 'none';
-  menu.style.display = abrir ? 'block' : 'none';
-  if (abrir) {
-    const w = document.getElementById('mx-win-menu');
-    if (w) w.style.display = 'none';
-    mxRenderCSMenu(true);
-  }
-}
-
-function mxToggleCS(cb) {
-  if (cb.checked) { if (mxCS.indexOf(cb.value) < 0) mxCS.push(cb.value); }
-  else mxCS = mxCS.filter(v => v !== cb.value);
-  mxCSBtnLabel();
+function mxToggleRegiao(k) {
+  const i = mxRegioes.indexOf(k);
+  if (i >= 0) mxRegioes.splice(i, 1); else mxRegioes.push(k);
+  // as tres marcadas e o mesmo que nenhuma: volta pra "Todas"
+  if (mxRegioes.length === PG_REGIOES.length) mxRegioes = [];
+  mxMarcarRegioes();
   mxLimparWinSumidas();
   mxRender();
 }
 
-function mxCSTodos() {
-  document.querySelectorAll('#mx-cs-checkboxes input[type=checkbox]').forEach(b => {
-    b.checked = true;
-    if (mxCS.indexOf(b.value) < 0) mxCS.push(b.value);
-  });
-  mxCSBtnLabel();
+function mxRegioesLimpar() {
+  mxRegioes = [];
+  mxMarcarRegioes();
   mxLimparWinSumidas();
   mxRender();
 }
-
-function mxCSLimpar() {
-  document.querySelectorAll('#mx-cs-checkboxes input[type=checkbox]').forEach(b => { b.checked = false; });
-  mxCS = [];
-  mxCSBtnLabel();
-  mxRender();
-}
-
-document.addEventListener('click', function (e) {
-  const wrap = document.getElementById('mx-cs-wrap');
-  if (wrap && !wrap.contains(e.target)) {
-    const menu = document.getElementById('mx-cs-menu');
-    if (menu) menu.style.display = 'none';
-  }
-});
 
 document.addEventListener('click', function (e) {
   const wrap = document.getElementById('mx-win-wrap');
